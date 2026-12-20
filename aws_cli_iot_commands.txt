@@ -1,0 +1,24 @@
+
+
+# AWS CLI Commands to list all registered IoT Things
+aws iot list-things
+
+{
+    "things": [
+        {
+            "thingName": "home-gateway-001",
+            "thingArn": "arn:aws:iot:ap-south-1:541227053801:thing/home-gateway-001",
+            "attributes": {},
+            "version": 1
+        }
+    ]
+}
+
+
+# AWS CLI Commands to create/add a IoT Thing
+aws iot create-thing --thing-name $THING_NAME
+
+
+
+# AWS CLI Commands to print the details of a specific IoT Thing 
+aws iot describe-thing --thing-name $THING_NAME
