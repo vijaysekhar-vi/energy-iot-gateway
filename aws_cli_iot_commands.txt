@@ -19,6 +19,69 @@ aws iot list-things
 aws iot create-thing --thing-name $THING_NAME
 
 
-
 # AWS CLI Commands to print the details of a specific IoT Thing 
 aws iot describe-thing --thing-name $THING_NAME
+
+
+
+
+
+Command to Download aws root certificate 
+==============================================
+Invoke-WebRequest -Uri "https://www.amazontrust.com/repository/AmazonRootCA1.pem" -OutFile "certificates/AmazonRootCA1.pem"
+
+
+$CERT_INFO = aws iot create-keys-and-certificate --set-as-active --certificate-pem-outfile certificates/device.pem.crt --public-key-outfile certificates/public.pem.key --private-key-outfile certificates/private.pem.key --query "{certificateArn:certificateArn,certificateId:certificateId}" --output json | ConvertFrom-Json
+
+aws iot describe-certificate --certificate-id $CERT_ID --query "certificateDescription.status" --output text
+
+
+
+@"
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": "iot:Connect",
+            "Resource": "arn:aws:iot:${REGION}:${ACCOUNT_ID}:client/${CLIENT_ID}"
+        },
+        {
+            "Effect": "Allow",
+            "Action": "iot:Publish",
+            "Resource": "arn:aws:iot:${REGION}:${ACCOUNT_ID}:topic/${MQTT_TOPIC}"
+        }
+    ]
+}
+"@ | Set-Content -Path iot-policy.json -Encoding ASCII
+
+Get-Content iot-policy.json
+
+aws iot create-policy --policy-name $POLICY_NAME --policy-document file://iot-policy.json
+
+aws iot get-policy --policy-name $POLICY_NAME
+
+
+aws iot attach-policy --policy-name $POLICY_NAME --target $CERT_ARN
+
+
+Step 7: Associate the certificate with the IoT Thing
+
+aws iot attach-thing-principal --thing-name $THING_NAME --principal $CERT_ARN
+
+aws iot list-thing-principals --thing-name $THING_NAME
+
+
+
+Obtain the AWS IoT endpoint (Every AWS account has a corresponding regional IoT data endpoint)
+
+aws iot describe-endpoint --endpoint-type iot:Data-ATS
+
+$IOT_ENDPOINT = aws iot describe-endpoint --endpoint-type iot:Data-ATS --query endpointAddress --output text
+
+Test-NetConnection -ComputerName $IOT_ENDPOINT -Port 8883
+
+
+
+aws logs tail /aws/lambda/EnergyTelemetryRule --follow --region ap-south-1
+
